@@ -22,6 +22,8 @@ pub struct Agent {
     conversation_id: Option<String>,
     /// The gRPC chat client
     chat_client: ChatClient<InterceptedService<Channel, AuthInterceptor>>,
+    /// Whether or not the agent can execute unsafe tools
+    unleashed: bool,
 }
 
 struct AuthInterceptor {
@@ -48,6 +50,7 @@ impl Agent {
     pub async fn new(
         api_key: String,
         tool_box: ToolBox,
+        unleashed: bool,
     ) -> Result<Self, Box<dyn std::error::Error>> {
         let channel = Channel::from_static("https://api.x.ai")
             .user_agent(format!(
@@ -66,6 +69,7 @@ impl Agent {
             tool_box,
             conversation_id: None,
             chat_client,
+            unleashed,
         })
     }
 
@@ -122,7 +126,7 @@ impl Agent {
 
                 prompt_messages
             },
-            tools: self.tool_box.tools(),
+            tools: self.tool_box.tools(self.unleashed),
             parallel_tool_calls: true,
             previous_response_id: self.conversation_id.clone().unwrap_or_default(),
             store_messages: true,
@@ -146,7 +150,7 @@ impl Agent {
             let mut next_request = GetCompletionsRequest {
                 model: "grok-4-fast-reasoning".into(),
                 messages: vec![],
-                tools: self.tool_box.tools(),
+                tools: self.tool_box.tools(self.unleashed),
                 parallel_tool_calls: true,
                 previous_response_id: self.conversation_id.clone().unwrap_or_default(),
                 store_messages: true,
@@ -183,7 +187,7 @@ impl Agent {
                                 parameters: parameters.clone(),
                             });
 
-                            let content = self.tool_box.run_tool(tool).await;
+                            let content = self.tool_box.run_tool(tool, self.unleashed).await;
 
                             on_event(AgentEvent::ToolResponse {
                                 id: id.clone(),

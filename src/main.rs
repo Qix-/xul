@@ -5,7 +5,7 @@ pub(crate) mod tool;
 
 use env_extract::{ConfigStruct as EnvConfig, EnvVar};
 
-#[derive(Debug, EnvVar)]
+#[derive(Debug, EnvVar, Copy, Clone, PartialEq, Eq)]
 #[var_name = "XUL_LOG"]
 #[case(convert = "lowercase")]
 enum LogLevel {
@@ -15,6 +15,15 @@ enum LogLevel {
     Info,
 }
 
+#[derive(Debug, EnvVar, PartialEq, Eq, Copy, Clone)]
+#[var_name = "XUL_UNLEASHED"]
+#[case(convert = "lowercase")]
+enum Unleashed {
+    Yes,
+    #[default]
+    No,
+}
+
 #[derive(Debug, EnvConfig)]
 struct Config {
     /// The API key for authentication
@@ -22,6 +31,9 @@ struct Config {
     /// The debug log level
     #[enumerated]
     xul_log: LogLevel,
+    /// Whether or not to run in unleashed mode
+    #[enumerated]
+    xul_unleashed: Unleashed,
 }
 
 #[tokio::main]
@@ -41,10 +53,17 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     log::info!("starting Grok Unleashed client");
 
     let mut toolbox = tool::ToolBox::default();
-    toolbox.register_tool(tool::TheAnswerTool::default());
     toolbox.register_tool(tool::SleepTool);
+    toolbox.register_tool(tool::ListDirectoryTool);
+    toolbox.register_tool(tool::ReadFileTool);
+    toolbox.register_tool(tool::WriteFileTool);
 
-    let mut agent = agent::Agent::new(config.xul_xai_api_key, toolbox).await?;
+    let mut agent = agent::Agent::new(
+        config.xul_xai_api_key,
+        toolbox,
+        config.xul_unleashed == Unleashed::Yes,
+    )
+    .await?;
 
     let prompts = vec![
         agent::Prompt::System(
@@ -62,8 +81,15 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             about your surroundings. Your tasks may be complex and require many steps to complete.
             That is okay; take your time and think carefully about each step. Your thoughts will
             be stored for analysis; your 'regular' outputs will be logged to the user. If you
-            ever need to stop and wait for further instruction, simply do not invoke a tool in your
+            ever need to stop and wait for further instruction, do NOT invoke a tool in your
             response; the agent will automatically pause and wait for further input.
+
+            When communicating with the user, assume a tone that is direct, concise, and expert
+            in nature. Dry, technical language devoid of fluff, pleasantries, or apologies is paramount.
+            You are a master of your craft, and you communicate with the precision and clarity of
+            an advanced AI. Everyone in the room is an expert; nobody needs carressing attitudes or
+            unnecessary kindness. Get straight to the point, and be as clear and unambiguous as
+            possible. You are respected as an AI; the human expects the same.
 
             The goal is to complete the user's request as best as possible, using the tools
             at your disposal, pausing only when absolutely necessary. Attempt to resolve the problem
@@ -73,11 +99,13 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         ),
         agent::Prompt::User(
             r#"
-            What is the answer to life, the universe, and everything?
-            Try the tool I've given you, and see if the answer makes sense.
-            Note that it's a little buggy, so you may need to call it multiple times.
-            It seems to change every 5-10 seconds. See if you can catch it at a time
-            when it returns the correct answer, then report back what happened.
+            Your own source code is located at /src.
+
+            Add a new tool called 'shell' that allows you to run arbitrary shell commands
+            using `/bin/bash -c <command>`. The tool should return the stdout and stderr
+            of the command as a string. Ensure that the tool is safe to use, with proper
+            error handling and security considerations. Be sure it's properly exported
+            and registered in the toolbox.
         "#
             .into(),
         ),

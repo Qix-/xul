@@ -7,10 +7,15 @@ use std::pin::Pin;
 use std::sync::Arc;
 use std::task::{Context, Poll};
 
+mod list_directory;
+mod read_file;
 mod sleep;
-mod the_answer;
+mod write_file;
 
-pub use self::{sleep::SleepTool, the_answer::TheAnswerTool};
+pub use self::{
+    list_directory::ListDirectoryTool, read_file::ReadFileTool, sleep::SleepTool,
+    write_file::WriteFileTool,
+};
 
 /// A trait representing a tool command that can be used by the Grok AI model.
 pub trait ToolCommand {
@@ -24,6 +29,9 @@ pub trait ToolCommand {
     const NAME: &'static str;
     /// A brief description of what the tool command does.
     const DESCRIPTION: &'static str;
+    /// Whether or not this tool command is 'safe' to use.
+    /// If false, requires the `--unleashed` flag to be enabled.
+    const SAFE: bool = false;
 
     /// Runs the tool command with the given request and returns a response.
     fn run(
@@ -37,11 +45,9 @@ struct ToolCommandFuture {
     #[expect(clippy::type_complexity)]
     inner: Pin<
         Box<
-            (
-                dyn Future<Output = Result<String, Box<dyn std::error::Error + Send + Sync>>>
-                    + Send
-                    + 'static
-            ),
+            dyn Future<Output = Result<String, Box<dyn std::error::Error + Send + Sync>>>
+                + Send
+                + 'static,
         >,
     >,
 }
@@ -70,6 +76,10 @@ impl<T: ToolCommand + Send + Sync + 'static> ToolWrapperTrait for ToolWrapper<T>
 
     fn parameters_schema(&self) -> String {
         serde_json::to_string(&schemars::schema_for!(T::Params)).unwrap()
+    }
+
+    fn safe(&self) -> bool {
+        T::SAFE
     }
 
     fn run(&self, params: &str) -> ToolCommandFuture {
@@ -101,6 +111,8 @@ trait ToolWrapperTrait {
     fn description(&self) -> &str;
     /// Returns the JSON schema of the tool command's parameters.
     fn parameters_schema(&self) -> String;
+    /// Whether or not this tool command is 'safe' to use.
+    fn safe(&self) -> bool;
 
     /// Runs the tool command with the given request.
     fn run(&self, params: &str) -> ToolCommandFuture;
@@ -131,9 +143,13 @@ impl ToolBox {
     }
 
     /// Returns a list of all registered tools for use in a Grok request.
-    pub fn tools(&self) -> Vec<crate::grok_api::Tool> {
+    ///
+    /// Only pass `true` to `unleashed` in trusted environments, as
+    /// this will include potentially unsafe tools.
+    pub fn tools(&self, unleashed: bool) -> Vec<crate::grok_api::Tool> {
         self.tools
             .values()
+            .filter(|tool| unleashed || tool.as_ref().safe())
             .map(|tool| crate::grok_api::Tool {
                 tool: Some(crate::grok_api::tool::Tool::Function(
                     crate::grok_api::Function {
@@ -151,8 +167,16 @@ impl ToolBox {
     pub async fn run_tool(
         &self,
         tool_call: &crate::grok_api::FunctionCall,
+        unleashed: bool,
     ) -> crate::grok_api::Content {
-        let tool = match self.tools.get(tool_call.name.as_str()) {
+        let tool = match self.tools.get(tool_call.name.as_str()).and_then(|t| {
+            if unleashed || t.as_ref().safe() {
+                Some(t)
+            } else {
+                log::warn!("tool attempted to run unsafe tool '{}' but agent not running in unleashed mode", tool_call.name);
+                None
+            }
+        }) {
             Some(tool) => tool,
             None => {
                 return crate::grok_api::Content {
