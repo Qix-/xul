@@ -133,6 +133,7 @@ impl Agent {
             tools: self.tool_box.tools(self.unleashed),
             parallel_tool_calls: true,
             previous_response_id: self.conversation_id.clone().unwrap_or_default(),
+            use_encrypted_content: false,
             store_messages: true,
             ..Default::default()
         });
@@ -159,6 +160,7 @@ impl Agent {
                 tools: self.tool_box.tools(self.unleashed),
                 parallel_tool_calls: true,
                 previous_response_id: self.conversation_id.clone().unwrap_or_default(),
+                use_encrypted_content: false,
                 store_messages: true,
                 ..Default::default()
             };
