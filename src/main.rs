@@ -1,6 +1,7 @@
 pub(crate) mod agent;
 pub(crate) mod grok_api;
 mod human_logger;
+mod promptfile;
 pub(crate) mod tool;
 
 use env_extract::{ConfigStruct as EnvConfig, EnvVar};
@@ -35,45 +36,6 @@ struct Config {
     xul_unleashed: Unleashed,
     /// The prompt file to read/write prompts to/from
     xul_prompt_file: String,
-}
-
-async fn wait_for_prompt(prompt_file: &str) -> Result<String, Box<dyn std::error::Error>> {
-    log::info!("waiting for new prompt from the prompt file");
-    loop {
-        let content = tokio::fs::read_to_string(prompt_file).await?;
-        let lines: Vec<&str> = content.trim().lines().collect();
-        if let Some(&last_line) = lines.last()
-            && last_line == "EXECUTE"
-        {
-            println!("Detected EXECUTE command in prompt file.");
-            let len = lines.len();
-            if len >= 2 {
-                let mut i = len - 2;
-                loop {
-                    println!("   checking line {}: {}", i, lines[i]);
-                    if lines[i] == "PROMPT" {
-                        let start = i + 1;
-                        let end = len - 1;
-                        println!(
-                            "   found PROMPT at line {}, extracting lines {} to {}",
-                            i, start, end
-                        );
-                        if start < end {
-                            println!("   returning prompt:\n{}", lines[start..end].join("\n"));
-                            return Ok(lines[start..end].join("\n"));
-                        }
-                    }
-
-                    if i == 0 {
-                        break;
-                    }
-
-                    i -= 1;
-                }
-            }
-        }
-        tokio::time::sleep(tokio::time::Duration::from_millis(100)).await;
-    }
 }
 
 #[tokio::main]
@@ -152,7 +114,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     #[allow(unreachable_code)]
     let mut first_run = true;
     loop {
-        let user_prompt = wait_for_prompt(prompt_file).await?;
+        let user_prompt = promptfile::wait_for_prompt(prompt_file).await?;
         let prompts = if first_run {
             first_run = false;
             vec![

@@ -177,6 +177,10 @@ impl Agent {
                         )));
                     }
 
+                    if !message.tool_calls.is_empty() {
+                        log::info!("{} tool runs requested", message.tool_calls.len());
+                    }
+
                     for tool_call in message.tool_calls.iter() {
                         if let Some(Tool::Function(tool)) = &tool_call.tool {
                             let id = tool_call.id.clone();
