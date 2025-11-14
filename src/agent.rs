@@ -1,7 +1,7 @@
 use crate::{
     grok_api::{
-        Content, GetCompletionsRequest, Message, MessageRole, ReasoningEffort,
-        chat_client::ChatClient, content::Content as InnerContent, tool_call::Tool,
+        Content, GetCompletionsRequest, Message, MessageRole, chat_client::ChatClient,
+        content::Content as InnerContent, tool_call::Tool,
     },
     tool::ToolBox,
 };
@@ -130,7 +130,6 @@ impl Agent {
             parallel_tool_calls: true,
             previous_response_id: self.conversation_id.clone().unwrap_or_default(),
             store_messages: true,
-            reasoning_effort: ReasoningEffort::EffortHigh.into(),
             ..Default::default()
         });
 
