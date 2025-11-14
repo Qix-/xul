@@ -110,19 +110,12 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             Your task is to enhance your own logging capabilities. Your source code
             is located in `/src`.
 
-            You just added some more verbose logging to the tools in the form of `log::info!` statements.
-            Further, you also added logging to the `shell` command with `STDOUT` and `STDERR` lines.
+            The logging inside of main.rs is a bit subpar as it introduces newlines
+            that break the consistent logging format. For all of the logging
+            statements in `run_until_done`'s event handler, split them by
+            newline and log each line separately to ensure consistent formatting.
 
-            Please make the following tweaks:
-
-            - The `log` statements should always start with a lowercase letter
-            - The `shell` tool slurps the output all at once and then prints it; it should
-              progressively log each line of output as it is received instead.
-            - The log lines for list_directory, read_file and write_file should only emit
-              one log line instead of two; you can defer them until after the operation
-              such that you have the required byte counts or entry counts available.
-
-            Make sure that `cargo clippy` passes without any warnings or errors.
+            Make sure that `cargo clippy --fix --allow-dirty` passes without errors.
 
             Finally, run `cargo fmt` to ensure the code is properly formatted.
         "#
@@ -133,29 +126,42 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     agent
         .run_until_done(prompts, |event| match event {
             agent::AgentEvent::Text(text) => {
-                log::info!("Agent says: {text}");
+                for line in text.split('\n') {
+                    log::info!("XUL SAYS: {}", line);
+                }
             }
             agent::AgentEvent::ToolCall {
                 id,
                 name,
                 parameters,
             } => {
-                log::info!("Agent is calling tool '{name}'");
-                log::debug!(
-                    "Agent is calling tool '{name}' as '{id}' with parameters: {parameters}"
-                );
+                log::info!("XUL INVOKES: {name}");
+                for line in parameters.split('\n') {
+                    log::debug!(
+                        "Agent is calling tool '{name}' as '{id}' with parameters: {}",
+                        line
+                    );
+                }
             }
             agent::AgentEvent::ToolResponse { id, content } => {
-                log::debug!("Agent received tool response for call '{id}': {content}");
+                for line in content.split('\n') {
+                    log::debug!("Agent received tool response for call '{id}': {}", line);
+                }
             }
             agent::AgentEvent::Thought(thought) => {
-                log::info!("Agent thought: {thought}");
+                for line in thought.split('\n') {
+                    log::info!("XUL THOUGHT: {}", line);
+                }
             }
             agent::AgentEvent::UserPrompt(prompt) => {
-                log::info!("User prompt: {prompt}");
+                for line in prompt.split('\n') {
+                    log::info!("USER SAYS: {}", line);
+                }
             }
             agent::AgentEvent::SystemPrompt(prompt) => {
-                log::info!("System prompt: {prompt}");
+                for line in prompt.split('\n') {
+                    log::info!("SYSTEM SAYS: {}", line);
+                }
             }
         })
         .await?;
