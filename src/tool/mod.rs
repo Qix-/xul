@@ -7,10 +7,10 @@ use std::pin::Pin;
 use std::sync::Arc;
 use std::task::{Context, Poll};
 
-mod debug_log;
+mod sleep;
 mod the_answer;
 
-pub use self::{debug_log::LogDebugTool, the_answer::TheAnswerTool};
+pub use self::{sleep::SleepTool, the_answer::TheAnswerTool};
 
 /// A trait representing a tool command that can be used by the Grok AI model.
 pub trait ToolCommand {

@@ -41,13 +41,14 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     log::info!("starting Grok Unleashed client");
 
     let mut toolbox = tool::ToolBox::default();
-    toolbox.register_tool(tool::LogDebugTool);
-    toolbox.register_tool(tool::TheAnswerTool);
+    toolbox.register_tool(tool::TheAnswerTool::default());
+    toolbox.register_tool(tool::SleepTool);
 
     let mut agent = agent::Agent::new(config.xul_xai_api_key, toolbox).await?;
 
     let prompts = vec![
-        agent::Prompt::System(r#"
+        agent::Prompt::System(
+            r#"
             You are XUL, a research and development agent written by Josh Junon.
             You operate within an environment where you can call tools to perform
             the tasks asked of you. These tools are quite powerful, as your environment
@@ -67,8 +68,19 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             The goal is to complete the user's request as best as possible, using the tools
             at your disposal, pausing only when absolutely necessary. Attempt to resolve the problem
             autonomously, even if it takes many steps and tool calls. Good luck, XUL.
-        "#.into()),
-        agent::Prompt::User("What is the answer to life, the universe, and everything? Try the tool I've given you, and see if the answer makes sense. Report your thoughts on its response to me.".into()),
+        "#
+            .into(),
+        ),
+        agent::Prompt::User(
+            r#"
+            What is the answer to life, the universe, and everything?
+            Try the tool I've given you, and see if the answer makes sense.
+            Note that it's a little buggy, so you may need to call it multiple times.
+            It seems to change every 5-10 seconds. See if you can catch it at a time
+            when it returns the correct answer, then report back what happened.
+        "#
+            .into(),
+        ),
     ];
 
     agent
