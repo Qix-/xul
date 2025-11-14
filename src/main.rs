@@ -4,6 +4,7 @@ mod human_logger;
 pub(crate) mod tool;
 
 use env_extract::{ConfigStruct as EnvConfig, EnvVar};
+use std::io::{self, Write};
 
 #[derive(Debug, EnvVar, Copy, Clone, PartialEq, Eq)]
 #[var_name = "XUL_LOG"]
@@ -26,8 +27,6 @@ enum Unleashed {
 
 #[derive(Debug, EnvConfig)]
 struct Config {
-    /// The API key for authentication
-    xul_xai_api_key: String,
     /// The debug log level
     #[enumerated]
     xul_log: LogLevel,
@@ -39,6 +38,13 @@ struct Config {
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let config = Config::get();
+
+    print!("Enter XAI API key: ");
+    io::stdout().flush()?;
+
+    let mut input = String::new();
+    io::stdin().read_line(&mut input)?;
+    let api_key = input.trim().to_string();
 
     let verbosity = match config.xul_log {
         LogLevel::Verbose => log::LevelFilter::Trace,
@@ -59,12 +65,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     toolbox.register_tool(tool::WriteFileTool);
     toolbox.register_tool(tool::ShellTool);
 
-    let mut agent = agent::Agent::new(
-        config.xul_xai_api_key,
-        toolbox,
-        config.xul_unleashed == Unleashed::Yes,
-    )
-    .await?;
+    let mut agent =
+        agent::Agent::new(api_key, toolbox, config.xul_unleashed == Unleashed::Yes).await?;
 
     let prompts = vec![
         agent::Prompt::System(
@@ -100,13 +102,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         ),
         agent::Prompt::User(
             r#"
-            Your own source code is located at /src.
-
-            Add a new tool called 'shell' that allows you to run arbitrary shell commands
-            using `/bin/bash -c <command>`. The tool should return the stdout and stderr
-            of the command as a string. Ensure that the tool is safe to use, with proper
-            error handling and security considerations. Be sure it's properly exported
-            and registered in the toolbox.
+            Do nothing, I'm just running a test.
         "#
             .into(),
         ),
