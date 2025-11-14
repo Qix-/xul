@@ -1,0 +1,22 @@
+[package]
+name = "grok-unleashed"
+version = "0.1.0"
+edition = "2024"
+
+build = "build.rs"
+
+[dependencies]
+colored = "3.0.0"
+env-extract = "0.1.22"
+log = { version = "0.4.28", features = ["kv", "kv_serde", "kv_std", "serde", "std"] }
+prost = "0.14.1"
+prost-types = "0.14.1"
+schemars = "1.1.0"
+serde = { version = "1.0.228", features = ["derive"] }
+serde_json = "1.0.145"
+tokio = { version = "1.48.0", features = ["full", "rt-multi-thread"] }
+tonic = { version = "0.14.2", features = ["channel", "tls-ring", "tls-native-roots"] }
+tonic-prost = "0.14.2"
+
+[build-dependencies]
+tonic-prost-build = "0.14.2"
