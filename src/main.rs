@@ -87,6 +87,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             ever need to stop and wait for further instruction, do NOT invoke a tool in your
             response; the agent will automatically pause and wait for further input.
 
+            Your task might have been restarted during a previous run; do not assume that
+            you are starting the requested task from a clean 'start' point. Always check the current
+            state of the environment using the tools at your disposal. Your task may already
+            be partially or fully completed; verify this before proceeding.
+
             When communicating with the user, assume a tone that is direct, concise, and expert
             in nature. Dry, technical language devoid of fluff, pleasantries, or apologies is paramount.
             You are a master of your craft, and you communicate with the precision and clarity of
@@ -102,7 +107,24 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         ),
         agent::Prompt::User(
             r#"
-            Do nothing, I'm just running a test.
+            Your task is to enhance your own logging capabilities. Your source code
+            is located in `/src`.
+
+            You just added some more verbose logging to the tools in the form of `log::info!` statements.
+            Further, you also added logging to the `shell` command with `STDOUT` and `STDERR` lines.
+
+            Please make the following tweaks:
+
+            - The `log` statements should always start with a lowercase letter
+            - The `shell` tool slurps the output all at once and then prints it; it should
+              progressively log each line of output as it is received instead.
+            - The log lines for list_directory, read_file and write_file should only emit
+              one log line instead of two; you can defer them until after the operation
+              such that you have the required byte counts or entry counts available.
+
+            Make sure that `cargo clippy` passes without any warnings or errors.
+
+            Finally, run `cargo fmt` to ensure the code is properly formatted.
         "#
             .into(),
         ),

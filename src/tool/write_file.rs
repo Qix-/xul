@@ -24,7 +24,14 @@ impl ToolCommand for WriteFileTool {
 
     async fn run(&self, params: Self::Params) -> Result<Self::Response, Self::Error> {
         match tokio::fs::write(&params.path, params.content.as_bytes()).await {
-            Ok(_) => Ok(()),
+            Ok(_) => {
+                log::info!(
+                    "wrote {} bytes to file {}",
+                    params.content.len(),
+                    params.path
+                );
+                Ok(())
+            }
             Err(e) => {
                 log::error!("failed to write file {}: {}", params.path, e);
                 Err(format!("failed to write file: {}", e))

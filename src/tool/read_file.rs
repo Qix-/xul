@@ -21,7 +21,10 @@ impl ToolCommand for ReadFileTool {
 
     async fn run(&self, params: Self::Params) -> Result<Self::Response, Self::Error> {
         let contents = match tokio::fs::read(&params.path).await {
-            Ok(c) => c,
+            Ok(c) => {
+                log::info!("read {} bytes from file {}", c.len(), params.path);
+                c
+            }
             Err(e) => {
                 log::error!("failed to read file {}: {}", params.path, e);
                 return Err(format!("failed to read file: {}", e));
@@ -32,7 +35,7 @@ impl ToolCommand for ReadFileTool {
             Ok(s) => Ok(s),
             Err(e) => {
                 log::error!("file {} is not valid utf-8: {}", params.path, e);
-                Err("file is not valid utf-8".into())
+                Err("file is not valid utf-8".to_string())
             }
         }
     }

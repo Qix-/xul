@@ -26,20 +26,20 @@ impl ToolCommand for ListDirectoryTool {
         let mut entries = vec![];
         let read_dir = std::fs::read_dir(&params.path).map_err(|e| {
             log::error!("failed to read directory {}: {}", params.path, e);
-            "failed to read directory"
+            "failed to read directory".to_string()
         })?;
 
         for entry in read_dir {
             let entry = entry.map_err(|e| {
                 log::error!("failed to read directory entry in {}: {}", params.path, e);
-                "failed to read directory entry"
+                "failed to read directory entry".to_string()
             })?;
             let file_name = entry.file_name().into_string().map_err(|_| {
                 log::error!(
                     "failed to convert OsString to String for entry in {}",
                     params.path
                 );
-                "failed to convert file name to string"
+                "failed to convert file name to string".to_string()
             })?;
 
             // If it's a directory, append a slash to the name; otherwise just use the name as is.
@@ -49,6 +49,12 @@ impl ToolCommand for ListDirectoryTool {
                 file_name
             });
         }
+
+        log::info!(
+            "found {} entries in directory {}",
+            entries.len(),
+            params.path
+        );
 
         Ok(entries)
     }

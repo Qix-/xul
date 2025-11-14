@@ -134,7 +134,8 @@ impl Agent {
         });
 
         loop {
-            log::debug!("sending request to chat API");
+            log::info!("sending request to XUL");
+            log::debug!("sending request to chat API: {:?}", request);
 
             let result = self
                 .chat_client
@@ -144,6 +145,7 @@ impl Agent {
                 .await?;
 
             let mut response = result.into_inner();
+            log::info!("received response from XUL");
             log::debug!("received response from chat API: {}", response.id);
             self.conversation_id = Some(response.id.clone());
 

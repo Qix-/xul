@@ -21,6 +21,7 @@ impl ToolCommand for SleepTool {
     const SAFE: bool = true;
 
     async fn run(&self, params: Self::Params) -> Result<Self::Response, Self::Error> {
+        log::info!("sleeping for {} seconds", params.seconds);
         tokio::time::sleep(std::time::Duration::from_secs(params.seconds)).await;
         Ok(())
     }
