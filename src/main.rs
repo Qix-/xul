@@ -7,6 +7,8 @@ pub(crate) mod tool;
 use env_extract::{ConfigStruct as EnvConfig, EnvVar};
 use std::io::{self, Write};
 
+const FALLBACK_MODEL: &str = "grok-4-fast-reasoning";
+
 #[derive(Debug, EnvVar, Copy, Clone, PartialEq, Eq)]
 #[var_name = "XUL_LOG"]
 #[case(convert = "lowercase")]
@@ -36,6 +38,8 @@ struct Config {
     xul_unleashed: Unleashed,
     /// The prompt file to read/write prompts to/from
     xul_prompt_file: String,
+    /// The model to use for the Grok API
+    xul_model: String,
 }
 
 #[tokio::main]
@@ -73,8 +77,18 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     toolbox.register_tool(tool::WriteFileTool);
     toolbox.register_tool(tool::ShellTool);
 
-    let mut agent =
-        agent::Agent::new(api_key, toolbox, config.xul_unleashed == Unleashed::Yes).await?;
+    let model = if config.xul_model.trim().is_empty() {
+        FALLBACK_MODEL.to_string()
+    } else {
+        config.xul_model.clone()
+    };
+    let mut agent = agent::Agent::new(
+        api_key,
+        toolbox,
+        config.xul_unleashed == Unleashed::Yes,
+        model,
+    )
+    .await?;
 
     let system_prompt = r#"
     You are XUL, a research and development agent written by Josh Junon.

@@ -24,6 +24,8 @@ pub struct Agent {
     chat_client: ChatClient<InterceptedService<Channel, AuthInterceptor>>,
     /// Whether or not the agent can execute unsafe tools
     unleashed: bool,
+    /// The model to use
+    model: String,
 }
 
 struct AuthInterceptor {
@@ -51,6 +53,7 @@ impl Agent {
         api_key: String,
         tool_box: ToolBox,
         unleashed: bool,
+        model: String,
     ) -> Result<Self, Box<dyn std::error::Error>> {
         let channel = Channel::from_static("https://api.x.ai")
             .user_agent(format!(
@@ -70,6 +73,7 @@ impl Agent {
             conversation_id: None,
             chat_client,
             unleashed,
+            model,
         })
     }
 
@@ -93,7 +97,7 @@ impl Agent {
         }
 
         let mut request = Some(GetCompletionsRequest {
-            model: "grok-4-fast-reasoning".into(),
+            model: self.model.clone(),
             messages: {
                 let mut prompt_messages = vec![];
 
@@ -150,7 +154,7 @@ impl Agent {
             self.conversation_id = Some(response.id.clone());
 
             let mut next_request = GetCompletionsRequest {
-                model: "grok-4-fast-reasoning".into(),
+                model: self.model.clone(),
                 messages: vec![],
                 tools: self.tool_box.tools(self.unleashed),
                 parallel_tool_calls: true,
