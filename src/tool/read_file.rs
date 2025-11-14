@@ -24,7 +24,7 @@ impl ToolCommand for ReadFileTool {
             Ok(c) => c,
             Err(e) => {
                 log::error!("failed to read file {}: {}", params.path, e);
-                return Err(format!("failed to read file: {}", e).into());
+                return Err(format!("failed to read file: {}", e));
             }
         };
 

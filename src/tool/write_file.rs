@@ -27,7 +27,7 @@ impl ToolCommand for WriteFileTool {
             Ok(_) => Ok(()),
             Err(e) => {
                 log::error!("failed to write file {}: {}", params.path, e);
-                Err(format!("failed to write file: {}", e).into())
+                Err(format!("failed to write file: {}", e))
             }
         }
     }

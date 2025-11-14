@@ -9,11 +9,12 @@ use std::task::{Context, Poll};
 
 mod list_directory;
 mod read_file;
+mod shell;
 mod sleep;
 mod write_file;
 
 pub use self::{
-    list_directory::ListDirectoryTool, read_file::ReadFileTool, sleep::SleepTool,
+    list_directory::ListDirectoryTool, read_file::ReadFileTool, shell::ShellTool, sleep::SleepTool,
     write_file::WriteFileTool,
 };
 

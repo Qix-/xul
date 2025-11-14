@@ -57,6 +57,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     toolbox.register_tool(tool::ListDirectoryTool);
     toolbox.register_tool(tool::ReadFileTool);
     toolbox.register_tool(tool::WriteFileTool);
+    toolbox.register_tool(tool::ShellTool);
 
     let mut agent = agent::Agent::new(
         config.xul_xai_api_key,
@@ -121,12 +122,13 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 name,
                 parameters,
             } => {
-                log::info!(
+                log::info!("Agent is calling tool '{name}'");
+                log::debug!(
                     "Agent is calling tool '{name}' as '{id}' with parameters: {parameters}"
                 );
             }
             agent::AgentEvent::ToolResponse { id, content } => {
-                log::info!("Agent received tool response for call '{id}': {content}");
+                log::debug!("Agent received tool response for call '{id}': {content}");
             }
             agent::AgentEvent::Thought(thought) => {
                 log::info!("Agent thought: {thought}");
